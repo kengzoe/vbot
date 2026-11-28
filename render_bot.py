@@ -14,7 +14,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "YOUR_CHAT_ID_HERE")
 
 ENDPOINT = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089"
 H1_GRAN, M15_GRAN, M5_GRAN = 3600, 900, 300
-SYMBOLS = ["R_50", "R_100", "1HZ75V", "stpRNG5", "R_75", "stpRNG4", "1HZ25V", "1HZ30V"]
+SYMBOLS = ["R_50", "R_100", "1HZ75V", "stpRNG5", "R_75", "stpRNG4", "1HZ25V", "R_10", "R_30", "stpRNG3", "stpRNG2", "1HZ30V"]
 
 # Map API symbols to their official Deriv names
 SYMBOL_NAMES = {
@@ -26,6 +26,11 @@ SYMBOL_NAMES = {
     "R_25": "Volatility 25 Index",
     "R_75": "Volatility 75 Index",
     "stpRNG": "Step Index",
+    "stpRNG2": "Step Index 200",
+    "stpRNG3": "Step Index 300",
+    "stpRNG4": "Step Index 400",
+    "R_10": "Volatility 10 Index",
+    "R_30": "Volatility 30 Index",
     "1HZ10V": "Volatility 10 (1s) Index",
     "1HZ25V": "Volatility 25 (1s) Index",
     "1HZ50V": "Volatility 50 (1s) Index",
@@ -40,6 +45,14 @@ SYMBOL_PARAMS = {
     "1HZ75V": {"target_cap": 3.0, "stop_buffer": 0.1},
     "stpRNG5": {"target_cap": 3.0, "stop_buffer": 0.1},
     "R_75": {"target_cap": 4.0, "stop_buffer": 0.2}, # Optimized for R_75
+    "R_10": {"target_cap": 3.0, "stop_buffer": 0.1},
+    "R_30": {"target_cap": 3.0, "stop_buffer": 0.2},
+    "stpRNG": {"target_cap": 3.0, "stop_buffer": 0.1},
+    "stpRNG2": {"target_cap": 3.0, "stop_buffer": 0.1},
+    "stpRNG3": {"target_cap": 4.0, "stop_buffer": 0.2},
+    "stpRNG4": {"target_cap": 4.0, "stop_buffer": 0.2},
+    "1HZ25V": {"target_cap": 4.0, "stop_buffer": 0.2},
+    "1HZ30V": {"target_cap": 4.0, "stop_buffer": 0.2},
 }
 
 COST_PCT = 0.03
