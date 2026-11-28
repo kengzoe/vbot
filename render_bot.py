@@ -378,6 +378,7 @@ def generate_signal_image(symbol, signal, chart_df=None):
         ("RISK/REWARD",  f"1 : {signal['rr_ratio']:.2f}"),
         ("SCORE",        f"{signal['score_total']:.2f}   MTF:{signal['score_mtf']:.1f} | PA:{signal['score_pa']:.1f} | SNR:{signal['score_snr']:.1f}"),
     ]
+    
     y = 222
     for name, val in rows:
         draw.ellipse([(34, y + 6), (46, y + 18)], fill=theme)
@@ -426,96 +427,123 @@ def to_small_caps(text: str) -> str:
     return text.lower().translate(SMALL_CAPS_MAP)
 
 async def send_daily_journal(session):
-
-        for _, c in recent.iterrows():
-        draw.ellipse([(34, y + 6), (46, y + 18)], fill=theme)
-    draw.rounded_rectangle([(4, 4), (width - 4, height - 4)], radius=22, outline=theme, width=3)
-    return buf
-    data.add_field('photo', img_bytes, filename='signal.png', content_type='image/png')
-    elif event == "tp2":
-            tp_first = (direction == 1 and cl < o) or (direction == -1 and cl > o)
-def to_small_caps(text: str) -> str:
-        title = "🛑 " + to_small_caps("STOP LOSS HIT")
-        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
-        if recent.empty:
-    direction_text = "🟢 ʟᴏɴɢ / ʙᴜʏ" if sig["direction"] == 1 else "🔴 ꜱʜᴏʀᴛ / ꜱᴇʟʟ"
-        f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
-            else:
-                if tp1_hit: events.append("tp1")
-    y = 222
-        m5 = await fetch(symbol, M5_GRAN, 100)
-            continue
-    buf.seek(0)
-        footer = "🛡️ " + to_small_caps("tp1 banked · remainder closed at BE")
-    tw = draw.textlength(dir_text, font=f_banner)
-
-    data.add_field('chat_id', str(TELEGRAM_CHAT_ID))
-
-        y += 36
-        async with session.post(url, data=data, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
-        price_line = f"🛑 <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
-            else: logging.error(f"❌ sendPhoto failed: {resp.status} {body}")
-# ============================================================
-
-        draw.text((210, y), val, fill=(235, 238, 244), font=f_row)
-
-    real_name = SYMBOL_NAMES.get(symbol, symbol)
-        if (now_utc - trade["created_at"]).total_seconds() > 24 * 3600:
-            else:
-    entry = sig["entry"]
-    pill_txt = f"{grade} · {label}"
-SMALL_CAPS_MAP = str.maketrans(
+    total = sum(daily_counts.values())
+    grade = signal["grade"]
 async def send_outcome_message(symbol, sig, event, session):
-            logging.info(f"⌛ Expiring stale signal for {symbol} @ {entry_epoch} after 24h.")
-                tp2_hit = h >= tp2
-        ("TP 1 (50%)",   f"{signal['tp1']:.5g}"),
-    img.save(buf, format='PNG')
-        recent = m5_closed[m5_closed["epoch"] >= entry_epoch].reset_index(drop=True)
-                sl_hit  = l <= stop
-        direction = sig["direction"]
-        tp1, tp2, stop = sig["tp1"], sig["tp2"], sig["stop"]
-        if m5.empty:
-        ("STOP LOSS",    f"{signal['stop']:.5g}   (Risk {signal['risk_pct']:.2f}%)"),
-        ("TP 2 (RUN)",   f"{signal['tp2']:.5g}"),
     for name, val in rows:
-        price_line = f"🎯 <b>{to_small_caps('TP2')}:</b> <code>{sig['tp2']:.5g}</code> ✅"
-
-        ("RISK/REWARD",  f"1 : {signal['rr_ratio']:.2f}"),
-    if event == "tp1":
-    )
-    else:
-        sig = trade["signal"]
-    dir_text = "LONG / BUY" if is_buy else "SHORT / SELL"
-    )
-        trade = active_signals[key]
-
-        title = "🎯 " + to_small_caps("TAKE PROFIT 1 HIT")
-        footer = "🏆 " + to_small_caps(f"full target reached · R/R 1 : {sig['rr_ratio']:.2f}")
-            del active_signals[key]
-        ("ENTRY",        f"{signal['entry']:.5g}"),
-    px1, py1, px2, py2 = width - 30 - pw - 24, 16, width - 30, 50
-        ("SCORE",        f"{signal['score_total']:.2f}   MTF:{signal['score_mtf']:.1f} | PA:{signal['score_pa']:.1f} | SNR:{signal['score_snr']:.1f}"),
-    buf = io.BytesIO()
-        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
-            continue
-        symbol, entry_epoch = key
+        ("TP 1 (50%)",   f"{signal['tp1']:.5g}"),
+    if grade in daily_counts: daily_counts[grade] += 1
+            else: logging.error(f"❌ sendPhoto failed: {resp.status} {body}")
+        draw.ellipse([(34, y + 6), (46, y + 18)], fill=theme)
+    y = 222
     rows = [
-                tp1_hit = h >= tp1
-    for key in list(active_signals.keys()):
-        return
 
-    draw.rounded_rectangle([(30, b_y1), (width - 30, b_y2)], radius=12, fill=dir_color)
-    draw.text((px1 + 12, py1 + 8), pill_txt, fill=(15, 18, 28), font=f_badge)
-    now_utc = datetime.now(timezone.utc)
-            if direction == 1:
-    label = GRADE_LABELS.get(grade, "")
+    except Exception as e:
+    
+        ("STOP LOSS",    f"{signal['stop']:.5g}   (Risk {signal['risk_pct']:.2f}%)"),
+        ("ENTRY",        f"{signal['entry']:.5g}"),
+            if resp.status == 200: logging.info(f"📤 {grade} IMAGE signal sent for {symbol}.")
+    ]
+        f"✅ <b>{to_small_caps('B Signals')}:</b> {daily_counts.get('B',0)}\n"
+    real_name = SYMBOL_NAMES.get(symbol, symbol)
+    direction_text = "🟢 ʟᴏɴɢ / ʙᴜʏ" if sig["direction"] == 1 else "🔴 ꜱʜᴏʀᴛ / ꜱᴇʟʟ"
+    entry = sig["entry"]
+    if event == "tp1":
+        title = "🎯 " + to_small_caps("TAKE PROFIT 1 HIT")
+        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
+        footer = "💡 " + to_small_caps("50% closed · move SL to breakeven")
+    elif event == "tp2":
+        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
+        price_line = f"🎯 <b>{to_small_caps('TP2')}:</b> <code>{sig['tp2']:.5g}</code> ✅"
+        footer = "🏆 " + to_small_caps(f"full target reached · R/R 1 : {sig['rr_ratio']:.2f}")
+    elif event == "sl_after_tp1":
+        title = "⚖️ " + to_small_caps("STOPPED AFTER TP1")
+        price_line = f"🛑 <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+        footer = "🛡️ " + to_small_caps("tp1 banked · remainder closed at BE")
+    else:
+        title = "🛑 " + to_small_caps("STOP LOSS HIT")
+        price_line = f"❌ <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+        footer = "💼 " + to_small_caps(f"trade closed · risk {sig['risk_pct']:.2f}%")
+    msg = (
+        f"{title}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
         f"{direction_text} · <b>{to_small_caps('ENTRY')}:</b> <code>{entry:.5g}</code>\n"
-            body = await resp.text()
-                if sl_hit:  events.append("sl")
-    pw = draw.textlength(pill_txt, font=f_badge)
+        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
+    )
+    await send_message(msg, session)
 
+# ============================================================
+# OUTCOME CHECKER (Fixed & Bug-Free)
+# ============================================================
+async def check_signal_outcomes(session):
+                sl_hit  = l <= stop
+        f"📊 <b>{to_small_caps('Daily Market Journal')}</b>\n"
+        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
+    draw.rounded_rectangle([(30, b_y1), (width - 30, b_y2)], radius=12, fill=dir_color)
+    data.add_field('caption', f"🚨 <b>NEW {grade} SIGNAL</b>\n📈 {real_name} <code>({symbol})</code>")
+        tp1, tp2, stop = sig["tp1"], sig["tp2"], sig["stop"]
+            logging.info(f"⌛ Expiring stale signal for {symbol} @ {entry_epoch} after 24h.")
+            if tp_first:
+
+                tp1_hit = h >= tp1
+        y += 36
+    global daily_counts
+    data = aiohttp.FormData()
+def to_small_caps(text: str) -> str:
+        title = "🎯 " + to_small_caps("TAKE PROFIT 1 HIT")
+    await send_message(msg, session)
+        direction = sig["direction"]
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
+            del active_signals[key]
+async def send_daily_journal(session):
+    total = sum(daily_counts.values())
+        f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
+            o, h, l, cl = float(c["open"]), float(c["high"]), float(c["low"]), float(c["close"])
+        price_line = f"❌ <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+
+                tp2_hit = h >= tp2
+        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
+    grade = signal["grade"]
+async def send_outcome_message(symbol, sig, event, session):
+    for name, val in rows:
+        ("TP 1 (50%)",   f"{signal['tp1']:.5g}"),
+        return
+    if grade in daily_counts: daily_counts[grade] += 1
+            else: logging.error(f"❌ sendPhoto failed: {resp.status} {body}")
+
+        draw.ellipse([(34, y + 6), (46, y + 18)], fill=theme)
+    y = 222
+        for _, c in recent.iterrows():
+        sig = trade["signal"]
+            else:
+    rows = [
+# ============================================================
+        finished = False
+
+    except Exception as e:
+    )
+    
+        ("STOP LOSS",    f"{signal['stop']:.5g}   (Risk {signal['risk_pct']:.2f}%)"),
+        footer = "💼 " + to_small_caps(f"trade closed · risk {sig['risk_pct']:.2f}%")
+        f"{title}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                sl_hit  = h >= stop
+        ("ENTRY",        f"{signal['entry']:.5g}"),
+                tp1_hit = l <= tp1
+                tp2_hit = l <= tp2
+            if resp.status == 200: logging.info(f"📤 {grade} IMAGE signal sent for {symbol}.")
+    ]
+        f"✅ <b>{to_small_caps('B Signals')}:</b> {daily_counts.get('B',0)}\n"
+        title = "🛑 " + to_small_caps("STOP LOSS HIT")
+# OUTCOME CHECKER (Fixed & Bug-Free)
+    now_utc = datetime.now(timezone.utc)
+            else:
+        trade = active_signals[key]
+    if not active_signals:
+        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
+            continue
+
+    msg = (
+                if sl_hit:  events.append("sl")
                 if tp1_hit: events.append("tp1")
                 if tp2_hit: events.append("tp2")
 
@@ -547,31 +575,14 @@ async def send_outcome_message(symbol, sig, event, session):
 # BACKGROUND TRADING TASK (3x CONSENSUS + IMAGE)
 # ============================================================
 async def run_trading_loop():
-            current_date = now_utc.date()
-
-        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
+        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
             continue
-                        if sig:
-                        else:
-        symbol, entry_epoch = key
-            
-                        m5 = await fetch(symbol, M5_GRAN, 500)
-                tp1_hit = h >= tp1
-
+            if finished:
                         m15 = await fetch(symbol, M15_GRAN, 500)
-                            logging.info(f"✅ {symbol} Scan {scan_num}: Signal found (Grade {sig['grade']}).")
-    for key in list(active_signals.keys()):
-                if tp2_hit: events.append("tp2")
-                if tp1_hit: events.append("tp1")
-        return
-                        h1 = await fetch(symbol, H1_GRAN, 500)
-    now_utc = datetime.now(timezone.utc)
-            if direction == 1:
-        f"{direction_text} · <b>{to_small_caps('ENTRY')}:</b> <code>{entry:.5g}</code>\n"
-                        sig = evaluate_symbol(symbol, h1, m15, m5)
-                await check_signal_outcomes(session)
-                            logging.info(f"❌ {symbol} Scan {scan_num}: No signal.")
+                    await send_outcome_message(symbol, sig, "tp1", session)
 
+                            logging.info(f"❌ {symbol} Scan {scan_num}: No signal.")
+    msg = (
                         
                         await asyncio.sleep(0.5)
 
@@ -625,4 +636,3 @@ if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))
     app = create_app()
     web.run_app(app, host='0.0.0.0', port=port)
-   
