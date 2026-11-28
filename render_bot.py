@@ -361,8 +361,8 @@ async def send_signal(symbol, signal, session):
     
     msg = (
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{grade_emoji} <b>{lbl_grade}: {grade} ({grade_label})</b>\n"
         f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
+        f"{grade_emoji} <b>{lbl_grade}: {grade} ({grade_label})</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"{direction_text}\n"
         f"📍 <b>{lbl_entry}:</b> <code>{signal['entry']:.5g}</code>\n"
