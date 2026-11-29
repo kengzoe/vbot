@@ -1,11 +1,10 @@
-import asyncio, json, os, logging, io
+import asyncio, json, os, logging
 from datetime import datetime, timezone, date
 import numpy as np
 import pandas as pd
 import websockets
 import aiohttp
 from aiohttp import web
-from PIL import Image, ImageDraw, ImageFont
 
 # ============================================================
 # CONFIGURATION
@@ -51,19 +50,7 @@ FIB_LOW, FIB_HIGH = 0.50, 0.786
 FIB_SHALLOW = 0.382
 ATR_PERIOD = 14
 GRADE_THRESHOLDS = {"A+": 2.4, "A": 2.1, "B": 1.8, "C": 1.5}
-
-# ============================================================
-# GRADE THEME PALETTE
-# ============================================================
-GRADE_COLORS = {
-    "A+": (255, 200, 60), "A": (60, 200, 255),
-    "B": (170, 130, 255), "C": (255, 120, 60),
-}
 GRADE_LABELS = {"A+": "ELITE", "A": "HIGH", "B": "STANDARD", "C": "SPECULATIVE"}
-NAVY = (16, 22, 34)
-
-def blend(c1, c2, t):
-    return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
 
@@ -314,117 +301,38 @@ async def send_message(text, session):
         logging.error(f"Telegram error: {e}", exc_info=True)
 
 # ============================================================
-# IMAGE GENERATION (Grade-themed cards)
+# BEAUTIFIED TEXT SIGNAL SENDER
 # ============================================================
-def generate_signal_image(symbol, signal, chart_df=None):
-    width, height = 640, 480
-    grade = signal["grade"]
-    theme = GRADE_COLORS.get(grade, (150, 150, 150))
-    is_buy = signal["direction"] == 1
-    dir_color = (0, 200, 83) if is_buy else (255, 82, 82)
-
-    img = Image.new('RGB', (width, height), NAVY)
-    draw = ImageDraw.Draw(img)
-
-    try:
-        f_title  = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
-        f_sub    = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 16)
-        f_banner = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28)
-        f_row    = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
-        f_badge  = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18)
-        f_foot   = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
-    except IOError:
-        f_title = f_sub = f_banner = f_row = f_badge = f_foot = ImageFont.load_default()
-
-    for y in range(height):
-        draw.line([(0, y), (width, y)], fill=blend(NAVY, theme, (y / height) * 0.10))
-
-    draw.rectangle([(0, 0), (width, 130)], fill=blend(NAVY, theme, 0.12))
-
-    if chart_df is not None and len(chart_df) > 20:
-        closes = chart_df["close"].tail(45).values
-        lo, hi = min(closes), max(closes)
-        rng = (hi - lo) or 1
-        pts = []
-        for i, c in enumerate(closes):
-            x = 30 + (i / (len(closes) - 1)) * (width - 60)
-            y = 120 - ((c - lo) / rng) * 70
-            pts.append((x, y))
-        draw.polygon([(30, 125)] + pts + [(width - 30, 125)], fill=blend(NAVY, theme, 0.25))
-        draw.line(pts, fill=theme, width=2)
-
-    real_name = SYMBOL_NAMES.get(symbol, symbol)
-    draw.text((30, 18), real_name, fill=(245, 247, 250), font=f_title)
-    draw.text((30, 58), f"SYMBOL: {symbol}   |   GRADE: {grade}", fill=theme, font=f_sub)
-
-    label = GRADE_LABELS.get(grade, "")
-    pill_txt = f"{grade} · {label}"
-    pw = draw.textlength(pill_txt, font=f_badge)
-    px1, py1, px2, py2 = width - 30 - pw - 24, 16, width - 30, 50
-    draw.rounded_rectangle([(px1, py1), (px2, py2)], radius=18, fill=theme)
-    draw.text((px1 + 12, py1 + 8), pill_txt, fill=(15, 18, 28), font=f_badge)
-
-    b_y1, b_y2 = 150, 200
-    draw.rounded_rectangle([(30, b_y1), (width - 30, b_y2)], radius=12, fill=dir_color)
-    dir_text = "LONG / BUY" if is_buy else "SHORT / SELL"
-    tw = draw.textlength(dir_text, font=f_banner)
-    draw.text(((width - tw) / 2, b_y1 + 16), dir_text, fill=(10, 14, 22), font=f_banner)
-
-    rows = [
-        ("ENTRY",        f"{signal['entry']:.5g}"),
-        ("STOP LOSS",    f"{signal['stop']:.5g}   (Risk {signal['risk_pct']:.2f}%)"),
-        ("TP 1 (50%)",   f"{signal['tp1']:.5g}"),
-        ("TP 2 (RUN)",   f"{signal['tp2']:.5g}"),
-        ("RISK/REWARD",  f"1 : {signal['rr_ratio']:.2f}"),
-        ("SCORE",        f"{signal['score_total']:.2f}   MTF:{signal['score_mtf']:.1f} | PA:{signal['score_pa']:.1f} | SNR:{signal['score_snr']:.1f}"),
-    ]
-    
-    y = 222
-    for name, val in rows:
-        draw.ellipse([(34, y + 6), (46, y + 18)], fill=theme)
-        draw.text((58, y), name, fill=(150, 158, 175), font=f_row)
-        draw.text((210, y), val, fill=(235, 238, 244), font=f_row)
-        y += 36
-
-    draw.line([(30, height - 46), (width - 30, height - 46)], fill=blend(NAVY, theme, 0.4), width=2)
-    draw.text((30, height - 36), "Deriv Volatility Bot  •  Automated Signal", fill=(110, 118, 135), font=f_foot)
-    draw.rounded_rectangle([(4, 4), (width - 4, height - 4)], radius=22, outline=theme, width=3)
-
-    buf = io.BytesIO()
-    img.save(buf, format='PNG')
-    buf.seek(0)
-    return buf
-
-# ============================================================
-# SENDING (IMAGE for signals, TEXT for journal/outcomes)
-# ============================================================
-async def send_signal(symbol, signal, session, m15=None):
-    global daily_counts
-    grade = signal["grade"]
-    if grade in daily_counts: daily_counts[grade] += 1
-
-    chart_df = m15.iloc[:-1] if m15 is not None and len(m15) > 1 else None
-    img_bytes = generate_signal_image(symbol, signal, chart_df)
-
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
-    real_name = SYMBOL_NAMES.get(symbol, symbol)
-    data = aiohttp.FormData()
-    data.add_field('chat_id', str(TELEGRAM_CHAT_ID))
-    data.add_field('photo', img_bytes, filename='signal.png', content_type='image/png')
-    data.add_field('caption', f"🚨 <b>NEW {grade} SIGNAL</b>\n📈 {real_name} <code>({symbol})</code>")
-    data.add_field('parse_mode', 'HTML')
-    try:
-        async with session.post(url, data=data, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            body = await resp.text()
-            if resp.status == 200: logging.info(f"📤 {grade} IMAGE signal sent for {symbol}.")
-            else: logging.error(f"❌ sendPhoto failed: {resp.status} {body}")
-    except Exception as e:
-        logging.error(f"Telegram image send error: {e}", exc_info=True)
-
-SMALL_CAPS_MAP = str.maketrans(
-    "abcdefghijklmnopqrstuvwxyz", "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀꜱᴛᴜᴠᴡxʏᴢ")
+SMALL_CAPS_MAP = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀꜱᴛᴜᴠᴡxʏᴢ")
 def to_small_caps(text: str) -> str:
     return text.lower().translate(SMALL_CAPS_MAP)
+
+async def send_signal(symbol, signal, session):
+    global daily_counts
+    grade = signal["grade"]
+    if grade in daily_counts:
+        daily_counts[grade] += 1
+
+    real_name = SYMBOL_NAMES.get(symbol, symbol)
+    is_buy = signal["direction"] == 1
+    dir_text = "🟢 𝗟𝗢𝗡𝗚 / 𝗕𝗨𝗬" if is_buy else "🔴 𝗦𝗛𝗢𝗥𝗧 / 𝗦𝗘𝗟𝗟"
+    grade_emoji = {"A+": "🏆", "A": "⭐", "B": "✅", "C": "📊"}.get(grade, "📊")
+    grade_label = GRADE_LABELS.get(grade, "")
+
+    msg = (
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"📈 <b>{real_name}</b> <code>({symbol})</code>  |  {dir_text}\n"
+        f"{grade_emoji} <b>{to_small_caps('Grade')}:</b> {grade} — {to_small_caps(grade_label)}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"📍 <b>{to_small_caps('Entry')}:</b> <code>{signal['entry']:.5g}</code>\n"
+        f"🛑 <b>{to_small_caps('Stop Loss')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
+        f"🎯 <b>{to_small_caps('Take Profit 1')}:</b> <code>{signal['tp1']:.5g}</code> <i>(50% Close)</i>\n"
+        f"🎯 <b>{to_small_caps('Take Profit 2')}:</b> <code>{signal['tp2']:.5g}</code> <i>(Runner)</i>\n\n"
+        f"⚖️ <b>{to_small_caps('Risk/Reward')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"<i>zoe</i>"
+    )
+    await send_message(msg, session)
 
 async def send_daily_journal(session):
     global daily_counts
@@ -473,61 +381,51 @@ async def send_outcome_message(symbol, sig, event, session):
     await send_message(msg, session)
 
 # ============================================================
-# OUTCOME CHECKER (Fixed & Bug-Free)
+# OUTCOME CHECKER
 # ============================================================
 async def check_signal_outcomes(session):
     global active_signals
     if not active_signals:
         return
-
     now_utc = datetime.now(timezone.utc)
-
     for key in list(active_signals.keys()):
         symbol, entry_epoch = key
         trade = active_signals[key]
         sig = trade["signal"]
         direction = sig["direction"]
         tp1, tp2, stop = sig["tp1"], sig["tp2"], sig["stop"]
-
         if (now_utc - trade["created_at"]).total_seconds() > 24 * 3600:
             logging.info(f"⌛ Expiring stale signal for {symbol} @ {entry_epoch} after 24h.")
             del active_signals[key]
             continue
-
         m5 = await fetch(symbol, M5_GRAN, 100)
         if m5.empty:
             continue
-
         m5_closed = m5.iloc[:-1]
         recent = m5_closed[m5_closed["epoch"] >= entry_epoch].reset_index(drop=True)
         if recent.empty:
             continue
-
         finished = False
         for _, c in recent.iterrows():
             o, h, l, cl = float(c["open"]), float(c["high"]), float(c["low"]), float(c["close"])
-
             if direction == 1:
-                sl_hit  = l <= stop
+                sl_hit = l <= stop
                 tp1_hit = h >= tp1
                 tp2_hit = h >= tp2
             else:
-                sl_hit  = h >= stop
+                sl_hit = h >= stop
                 tp1_hit = l <= tp1
                 tp2_hit = l <= tp2
-
             tp_first = (direction == 1 and cl < o) or (direction == -1 and cl > o)
-
             events = []
             if tp_first:
                 if tp1_hit: events.append("tp1")
                 if tp2_hit: events.append("tp2")
-                if sl_hit:  events.append("sl")
+                if sl_hit: events.append("sl")
             else:
-                if sl_hit:  events.append("sl")
+                if sl_hit: events.append("sl")
                 if tp1_hit: events.append("tp1")
                 if tp2_hit: events.append("tp2")
-
             for ev in events:
                 if ev == "sl":
                     tag = "sl_after_tp1" if trade["tp1_done"] else "sl"
@@ -545,62 +443,51 @@ async def check_signal_outcomes(session):
                     logging.info(f"📣 {symbol} @ {entry_epoch} TP2 hit → removed from active.")
                     finished = True
                     break
-
             if finished:
                 break
-
         if finished:
             del active_signals[key]
 
 # ============================================================
-# BACKGROUND TRADING TASK (3x CONSENSUS + IMAGE)
+# BACKGROUND TRADING TASK (3x CONSENSUS)
 # ============================================================
 async def run_trading_loop():
     global last_summary_date, active_signals, last_signal_epoch
-    logging.info("🚀 Trading loop started. Checking every 15 minutes (3x Scan + IMAGE mode).")
+    logging.info("🚀 Trading loop started. Checking every 15 minutes (3x Scan Mode).")
     while True:
         try:
             now_utc = datetime.now(timezone.utc)
             current_date = now_utc.date()
-            
             if now_utc.hour == 0 and now_utc.minute < 15 and current_date != last_summary_date:
                 logging.info("🕛 Midnight UTC reached. Sending Daily Journal...")
                 async with aiohttp.ClientSession() as session:
                     await send_daily_journal(session)
                 last_summary_date = current_date
-
             async with aiohttp.ClientSession() as session:
                 await check_signal_outcomes(session)
-
                 for symbol in SYMBOLS:
                     votes = []
                     for scan_num in range(1, 4):
                         h1 = await fetch(symbol, H1_GRAN, 500)
                         m15 = await fetch(symbol, M15_GRAN, 500)
                         m5 = await fetch(symbol, M5_GRAN, 500)
-                        
                         if h1.empty or m15.empty or m5.empty:
                             logging.warning(f"⚠️ {symbol} Scan {scan_num}: Missing data.")
                             continue
-                            
                         sig = evaluate_symbol(symbol, h1, m15, m5)
                         if sig:
                             votes.append((sig, m15))
                             logging.info(f"✅ {symbol} Scan {scan_num}: Signal found (Grade {sig['grade']}).")
                         else:
                             logging.info(f"❌ {symbol} Scan {scan_num}: No signal.")
-                        
                         await asyncio.sleep(0.5)
-
                     if len(votes) >= 2:
                         best_sig, best_m15 = max(votes, key=lambda x: x[0]['score_total'])
-                        
                         if last_signal_epoch.get(symbol) == best_sig["epoch"]:
                             logging.info(f"⏭️ Duplicate signal for {symbol} on candle {best_sig['epoch']} — skipping.")
                         else:
-                            await send_signal(symbol, best_sig, session, best_m15)
+                            await send_signal(symbol, best_sig, session)
                             last_signal_epoch[symbol] = best_sig["epoch"]
-                            
                             entry_epoch = best_sig["epoch"] + M15_GRAN
                             active_signals[(symbol, entry_epoch)] = {
                                 "signal": best_sig,
@@ -611,10 +498,8 @@ async def run_trading_loop():
                             logging.info(f"🆕 Active trade opened for {symbol} (candle {best_sig['epoch']}).")
                     else:
                         logging.info(f"🚫 {symbol} failed consensus check ({len(votes)}/3 scans passed).")
-
         except Exception as e:
             logging.error(f"Trading loop error: {e}", exc_info=True)
-        
         logging.info("💤 Sleeping for 15 minutes...")
         await asyncio.sleep(900)
 
