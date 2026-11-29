@@ -29,7 +29,7 @@ SYMBOL_NAMES = {
 }
 
 SYMBOL_PARAMS = {
-    "R_50": {"target_cap": 3.0, "stop_buffer": 0.1},
+    "R_50": {"target_cap": 4.0, "stop_buffer": 0.2},
     "R_100": {"target_cap": 3.0, "stop_buffer": 0.1},
     "1HZ75V": {"target_cap": 3.0, "stop_buffer": 0.1},
     "stpRNG5": {"target_cap": 3.0, "stop_buffer": 0.1},
@@ -315,7 +315,7 @@ async def send_signal(symbol, signal, session):
 
     real_name = SYMBOL_NAMES.get(symbol, symbol)
     is_buy = signal["direction"] == 1
-    dir_text = "🟢 𝗟𝗢𝗡𝗚 / 𝗕𝗨𝗬" if is_buy else "🔴 𝗦𝗛𝗢𝗥𝗧 / 𝗦𝗘𝗟𝗟"
+    dir_text = "🟢 𝗕𝗨𝗬" if is_buy else "🔴 𝗦𝗘𝗟𝗟"
     grade_emoji = {"A+": "🏆", "A": "⭐", "B": "✅", "C": "📊"}.get(grade, "📊")
     grade_label = GRADE_LABELS.get(grade, "")
 
@@ -325,10 +325,10 @@ async def send_signal(symbol, signal, session):
         f"{grade_emoji} <b>{to_small_caps('Grade')}:</b> {grade} — {to_small_caps(grade_label)}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
         f"📍 <b>{to_small_caps('Entry')}:</b> <code>{signal['entry']:.5g}</code>\n"
-        f"🛑 <b>{to_small_caps('Stop Loss')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
-        f"🎯 <b>{to_small_caps('Take Profit 1')}:</b> <code>{signal['tp1']:.5g}</code> <i>(50% Close)</i>\n"
-        f"🎯 <b>{to_small_caps('Take Profit 2')}:</b> <code>{signal['tp2']:.5g}</code> <i>(Runner)</i>\n\n"
-        f"⚖️ <b>{to_small_caps('Risk/Reward')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
+        f"🛑 <b>{to_small_caps('SL')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
+        f"🎯 <b>{to_small_caps('TP 1')}:</b> <code>{signal['tp1']:.5g}</code>\n"
+        f"🎯 <b>{to_small_caps('TP 2')}:</b> <code>{signal['tp2']:.5g}</code> <i>(Runner)</i>\n\n"
+        f"⚖️ <b>{to_small_caps('R/R')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         f"<i>zoe</i>"
     )
@@ -336,7 +336,7 @@ async def send_signal(symbol, signal, session):
 
 async def send_daily_journal(session):
     global daily_counts
-    today_date = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    today_date = datetime.now(timezone.utc+3).strftime('%Y-%m-%d')
     total = sum(daily_counts.values())
     msg = (
         f"📊 <b>{to_small_caps('Daily Market Journal')}</b>\n"
