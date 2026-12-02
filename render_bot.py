@@ -301,6 +301,66 @@ async def send_message(text, session):
         logging.error(f"Telegram error: {e}", exc_info=True)
 
 # ============================================================
+# DATABASE RECORDER (Supabase REST - no extra deps)
+# ============================================================
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+def _sb_headers():
+    return {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=representation",
+    }
+
+async def db_insert_trade(session, symbol, sig):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return
+    row = {
+        "signal_key": f"{symbol}_{sig['epoch']}",
+        "symbol": symbol,
+        "name": SYMBOL_NAMES.get(symbol, symbol),
+        "direction": sig["direction"],
+        "grade": sig["grade"],
+        "score": sig["score_total"],
+        "entry": sig["entry"], "sl": sig["stop"],
+        "tp1": sig["tp1"], "tp2": sig["tp2"],
+        "rr": sig["rr_ratio"], "risk_pct": sig["risk_pct"],
+        "status": "open",
+    }
+    try:
+        async with session.post(f"{SUPABASE_URL}/rest/v1/trades",
+                                json=row, headers=_sb_headers(),
+                                timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            if resp.status not in (200, 201):
+                logging.error(f"DB insert failed: {resp.status} {await resp.text()}")
+    except Exception as e:
+        logging.error(f"DB insert error: {e}")
+
+async def db_update_outcome(session, symbol, sig, event):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return
+    key = f"{symbol}_{sig['epoch']}"
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if event == "tp1":
+        fields = {"status": "tp1"}
+    elif event == "tp2":
+        fields = {"status": "tp2", "r_multiple": 0.5 + 0.5 * sig["rr_ratio"], "closed_at": now_iso}
+    elif event == "sl_after_tp1":
+        fields = {"status": "sl_after_tp1", "r_multiple": 0.5, "closed_at": now_iso}
+    else:
+        fields = {"status": "sl", "r_multiple": -1.0, "closed_at": now_iso}
+    try:
+        async with session.patch(f"{SUPABASE_URL}/rest/v1/trades?signal_key=eq.{key}",
+                                 json=fields, headers=_sb_headers(),
+                                 timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            if resp.status not in (200, 204):
+                logging.error(f"DB update failed: {resp.status} {await resp.text()}")
+    except Exception as e:
+        logging.error(f"DB update error: {e}")
+
+# ============================================================
 # BEAUTIFIED TEXT SIGNAL SENDER
 # ============================================================
 SMALL_CAPS_MAP = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘqʀꜱᴛᴜᴠᴡxʏᴢ")
@@ -333,6 +393,7 @@ async def send_signal(symbol, signal, session):
         f"<i>zoe</i>"
     )
     await send_message(msg, session)
+    await db_insert_trade(session, symbol, signal)
 
 async def send_daily_journal(session):
     global daily_counts
@@ -379,6 +440,7 @@ async def send_outcome_message(symbol, sig, event, session):
         f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
     )
     await send_message(msg, session)
+    await db_update_outcome(session, symbol, sig, event)
 
 # ============================================================
 # OUTCOME CHECKER
