@@ -61,7 +61,7 @@ def fmt_stats(title, rows):
             lines.append(f"{g}: {len(v)} trades  {sum(v):+.2f}R  (avg {sum(v)/len(v):+.2f})")
     return "\n".join(lines)
 
-async def_handle_command(session, text):
+async def _handle_command(session, text):
     t = text.strip().lower().split()[0] if text.strip() else ""
     now = datetime.now(timezone.utc)
     if t in ("/start", "/help"):
