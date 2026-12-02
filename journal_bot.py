@@ -16,11 +16,16 @@ def sb_headers():
     return {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}
 
 async def fetch_trades(session, since=None):
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise RuntimeError("SUPABASE_URL / SUPABASE_KEY not set on this service")
     url = f"{SUPABASE_URL}/rest/v1/trades?select=*&order=opened_at.desc"
     if since:
         url += f"&opened_at=gte.{since.isoformat()}"
     async with session.get(url, headers=sb_headers(), timeout=aiohttp.ClientTimeout(total=15)) as r:
-        return await r.json()
+        body = await r.json()
+        if r.status != 200 or not isinstance(body, list):
+            raise RuntimeError(f"Supabase {r.status}: {body}")
+        return body
 
 async def send(session, text):
     await session.post(f"{TG}/sendMessage",
@@ -56,7 +61,7 @@ def fmt_stats(title, rows):
             lines.append(f"{g}: {len(v)} trades  {sum(v):+.2f}R  (avg {sum(v)/len(v):+.2f})")
     return "\n".join(lines)
 
-async def handle_command(session, text):
+async def_handle_command(session, text):
     t = text.strip().lower().split()[0] if text.strip() else ""
     now = datetime.now(timezone.utc)
     if t in ("/start", "/help"):
@@ -82,6 +87,16 @@ async def handle_command(session, text):
                 d = "LONG" if r["direction"] == 1 else "SHORT"
                 msg += f"{r['symbol']} {d} {r['grade']} @ {r['entry']}  ({r['status']})\n"
             await send(session, msg)
+
+async def handle_command(session, text):
+    try:
+        await _handle_command(session, text)
+    except Exception as e:
+        logging.error(f"Command error: {e}")
+        try:
+            await send(session, f"⚠️ Journal error: {e}")
+        except Exception:
+            pass
 
 async def poll_loop():
     offset = 0
