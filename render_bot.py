@@ -672,7 +672,7 @@ async def check_signal_outcomes(session):
 # ============================================================
 async def run_trading_loop():
     global last_summary_date, last_weekly_report, active_signals, last_signal_epoch
-    logging.info("🚀 Trading loop started. Checking every 15 minutes (3x Scan Mode).")
+    logging.info("🚀 Trading loop started. Single-scan mode, every 15 minutes.")
     while True:
         try:
             now_utc = datetime.now(timezone.utc)
@@ -692,38 +692,30 @@ async def run_trading_loop():
             async with aiohttp.ClientSession() as session:
                 await check_signal_outcomes(session)
                 for symbol in SYMBOLS:
-                    votes = []
-                    for scan_num in range(1, 4):
-                        h1 = await fetch(symbol, H1_GRAN, 500)
-                        m15 = await fetch(symbol, M15_GRAN, 500)
-                        m5 = await fetch(symbol, M5_GRAN, 500)
-                        if h1.empty or m15.empty or m5.empty:
-                            logging.warning(f"⚠️ {symbol} Scan {scan_num}: Missing data.")
-                            continue
-                        sig = evaluate_symbol(symbol, h1, m15, m5)
-                        if sig:
-                            votes.append((sig, m15))
-                            logging.info(f"✅ {symbol} Scan {scan_num}: Signal found (Grade {sig['grade']}).")
-                        else:
-                            logging.info(f"❌ {symbol} Scan {scan_num}: No signal.")
-                        await asyncio.sleep(0.5)
-                    if len(votes) >= 2:
-                        best_sig, best_m15 = max(votes, key=lambda x: x[0]['score_total'])
-                        if last_signal_epoch.get(symbol) == best_sig["epoch"]:
-                            logging.info(f"⏭️ Duplicate signal for {symbol} on candle {best_sig['epoch']} — skipping.")
-                        else:
-                            await send_signal(symbol, best_sig, session)
-                            last_signal_epoch[symbol] = best_sig["epoch"]
-                            entry_epoch = best_sig["epoch"] + M15_GRAN
-                            active_signals[(symbol, entry_epoch)] = {
-                                "signal": best_sig,
-                                "tp1_done": False,
-                                "tp2_done": False,
-                                "created_at": now_utc,
-                            }
-                            logging.info(f"🆕 Active trade opened for {symbol} (candle {best_sig['epoch']}).")
-                    else:
-                        logging.info(f"🚫 {symbol} failed consensus check ({len(votes)}/3 scans passed).")
+                    h1 = await fetch(symbol, H1_GRAN, 500)
+                    m15 = await fetch(symbol, M15_GRAN, 500)
+                    m5 = await fetch(symbol, M5_GRAN, 500)
+                    if h1.empty or m15.empty or m5.empty:
+                        logging.warning(f"⚠️ {symbol}: Missing data.")
+                        continue
+                    sig = evaluate_symbol(symbol, h1, m15, m5)
+                    if not sig:
+                        logging.info(f"❌ {symbol}: No signal.")
+                        continue
+                    if last_signal_epoch.get(symbol) == sig["epoch"]:
+                        logging.info(f"⏭️ Duplicate signal for {symbol} on candle {sig['epoch']} — skipping.")
+                        continue
+                    await send_signal(symbol, sig, session)
+                    last_signal_epoch[symbol] = sig["epoch"]
+                    entry_epoch = sig["epoch"] + M15_GRAN
+                    active_signals[(symbol, entry_epoch)] = {
+                        "signal": sig,
+                        "tp1_done": False,
+                        "tp2_done": False,
+                        "created_at": now_utc,
+                    }
+                    logging.info(f"🆕 Active trade opened for {symbol} (candle {sig['epoch']}).")
+                    await asyncio.sleep(0.5)
         except Exception as e:
             logging.error(f"Trading loop error: {e}", exc_info=True)
         logging.info("💤 Sleeping for 15 minutes...")
