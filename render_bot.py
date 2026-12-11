@@ -345,14 +345,15 @@ async def fetch(symbol, gran, total):
 
 async def fetch_ticks(symbol, start, end="latest"):
     all_t, seen = [], set()
+    max_requests = 10  # Deriv only keeps recent ticks; don't paginate forever
     try:
         async with websockets.connect(ENDPOINT, ping_interval=None, ping_timeout=None, max_size=2**24) as ws:
             cur_end, req, last = end, 0, None
-            while True:
+            while req < max_requests:
                 req += 1
                 await ws.send(json.dumps({"ticks_history": symbol, "style": "ticks",
                                           "count": 5000, "end": cur_end, "req_id": req}))
-                msg = json.loads(await asyncio.wait_for(ws.recv(), 30))
+                msg = json.loads(await asyncio.wait_for(ws.recv(), 15))
                 if "error" in msg: return []
                 t = msg.get("ticks", [])
                 if not t: break
@@ -609,7 +610,7 @@ async def check_signal_outcomes(session):
         entry, stop0, tp1, tp2 = sig["entry"], sig["stop"], sig["tp1"], sig["tp2"]
         risk = abs(entry - stop0)
 
-        if (now_utc - trade["created_at"]).total_seconds() > 24 * 3600:
+        if (now_utc - trade["created_at"]).total_seconds() > 3 * 3600:
             ticks = await fetch_ticks(symbol, trade.get("tick_cursor", entry_epoch))
             lastp = ticks[-1]["quote"] if ticks else entry
             move = (lastp - entry) / risk * d if risk > 0 else 0.0
