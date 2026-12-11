@@ -148,6 +148,18 @@ async def poll_loop():
     
     async with aiohttp.ClientSession() as session:
         logging.info("Starting Telegram poll loop...")
+        
+        # 🔧 FIX: Clear any existing webhook to prevent 409 Conflict errors
+        try:
+            async with session.post(f"{TG}/deleteWebhook?drop_pending_updates=true") as r:
+                res = await r.json()
+                if res.get("ok"):
+                    logging.info("✅ Successfully cleared any existing Telegram webhook.")
+                else:
+                    logging.warning(f"⚠️ Could not clear webhook: {res}")
+        except Exception as e:
+            logging.error(f"Error clearing webhook: {e}")
+        
         while True:
             try:
                 now = datetime.now(timezone.utc)
@@ -177,7 +189,6 @@ async def poll_loop():
                     msg = u.get("message") or u.get("channel_post") or {}
                     chat = str(msg.get("chat", {}).get("id", ""))
                     
-                    # Strict chat ID matching
                     if chat == JOURNAL_CHAT_ID and msg.get("text"):
                         logging.info(f"Processing command from chat {chat}: {msg['text']}")
                         await handle_command(session, msg["text"])
