@@ -598,7 +598,7 @@ async def send_outcome_message(symbol, sig, event, session):
 # ============================================================
 async def check_signal_outcomes(session):
     global active_signals
-if not active_signals:
+    if not active_signals:
         return
     now_utc = datetime.now(timezone.utc)
     for key in list(active_signals.keys()):
