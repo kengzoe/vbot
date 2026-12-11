@@ -398,134 +398,316 @@ def _sb_headers():
     }
 
 async def db_insert_trade(session, symbol, sig):
-    peak = 0.0; eq = 0.0; max_dd = 0.0
-        fields = {"status": "sl_after_tp1", "r_multiple": r_multiple, "closed_at": now_iso}
-        return []
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        try:
-        f"🏆 <b>{to_small_caps('A+ Signals')}:</b> {daily_counts.get('A+',0)}\n"
-        "entry": sig["entry"], "sl": sig["stop"],
-            if resp.status not in (200, 204):
-    elif event == "expired":
-        fields = {"status": "sl", "r_multiple": r_multiple, "closed_at": now_iso}
-            if resp.status != 200:
-    except Exception as e:
-        except Exception:
-    best_trade = max(rs)
-        "<i>Transparency builds trust. The edge plays out over the sample. ⚡️</i>",
-    grade_emoji = {"A+": "🏆", "A": "⭐", "B": "✅", "C": "📊"}.get(grade, "📊")
-        f"⭐ <b>{to_small_caps('A Signals')}:</b> {daily_counts.get('A',0)}\n"
-        return
-    except Exception as e:
-        peak = max(peak, eq)
-        by_sym[s] = by_sym.get(s, 0.0) + float(r["r_multiple"])
-                logging.error(f"DB fetch failed: {resp.status} {await resp.text()}")
-        return header + "No closed trades in the last 7 days."
-        "direction": sig["direction"],
-def fmt_weekly_report(rows):
-# ============================================================
-        f"✅ <b>{to_small_caps('B Signals')}:</b> {daily_counts.get('B',0)}\n"
-        f"📉 <b>Max Drawdown:</b> -{max_dd:.2f}R",
-        f"⚖️ <b>Expectancy:</b> {exp:+.2f}R per trade",
-        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-    exp = (total_r / total) if total else 0.0
-async def send_daily_journal(session):
-        f"📊 <b>{to_small_caps('Daily Market Journal')}</b>\n"
-    wr = (wins / total * 100) if total else 0.0
-    worst_sym = min(by_sym, key=by_sym.get)
-async def db_fetch_closed_trades(session, since=None):
-        f"🎯 <b>{to_small_caps('TP 1')}:</b> <code>{signal['tp1']:.5g}</code>\n"
-    msg = (
-        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        "signal_key": f"{symbol}_{sig['epoch']}",
-        f"💰 <b>Total R:</b> {total_r:+.2f}R",
-        "rr": sig["rr_ratio"], "risk_pct": sig["risk_pct"],
-    direction_text = "🟢 ʟᴏɴɢ / ʙᴜʏ" if sig["direction"] == 1 else "🔴 ꜱʜᴏʀᴛ / ꜱᴇʟʟ"
-        f"🏆 <b>Win Rate:</b> {wr:.1f}%  (W{wins}/L{losses}/BE{be})",
-        f"🛑 <b>{to_small_caps('SL')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
-        "score": sig["score_total"],
-    total = sum(daily_counts.values())
-        "name": SYMBOL_NAMES.get(symbol, symbol),
-    be = sum(1 for x in rs if x == 0)
-
-    if since:
-    )
-        f"⚖️ <b>{to_small_caps('R/R')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
-    }
     if not SUPABASE_URL or not SUPABASE_KEY:
+        return
     row = {
-    best_sym = max(by_sym, key=by_sym.get)
-    total_r = sum(rs)
-    entry = sig["entry"]
-    await send_message(msg, session)
+        "signal_key": f"{symbol}_{sig['epoch']}",
+        "symbol": symbol,
+        "name": SYMBOL_NAMES.get(symbol, symbol),
+        "direction": sig["direction"],
+        "grade": sig["grade"],
+        "score": sig["score_total"],
+        "entry": sig["entry"], "sl": sig["stop"],
+        "tp1": sig["tp1"], "tp2": sig["tp2"],
+        "rr": sig["rr_ratio"], "risk_pct": sig["risk_pct"],
+        "status": "open",
+    }
+    try:
+        async with session.post(f"{SUPABASE_URL}/rest/v1/trades",
+                                json=row, headers=_sb_headers(),
+                                timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            if resp.status not in (200, 201):
+                logging.error(f"DB insert failed: {resp.status} {await resp.text()}")
+    except Exception as e:
+        logging.error(f"DB insert error: {e}")
+
+async def db_update_outcome(session, symbol, sig, event, r_multiple):
     if event == "tp1":
-        title = "🎯 " + to_small_caps("TAKE PROFIT 1 HIT")
-        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
-        footer = "💡 " + to_small_caps("50% closed · move SL to breakeven")
+    try:
+    total = len(rs)
+        peak = max(peak, eq)
+        max_dd = max(max_dd, peak - eq)
+        header.rstrip("\n"),
+        "Content-Type": "application/json",
+    key = f"{symbol}_{sig['epoch']}"
+        return []
+# BEAUTIFIED TEXT SIGNAL SENDER
+async def db_insert_trade(session, symbol, sig):
+        return []
+    closed = [r for r in rows if r.get("status") in CLOSED_STATUSES and r.get("r_multiple") is not None]
+# ============================================================
+    return {
+
+        f"🥇 <b>Best Symbol:</b> {best_sym} ({by_sym[best_sym]:+.2f}R)",
+async def send_signal(symbol, signal, session):
+    elif event == "sl_after_tp1":
+    rs = [float(r["r_multiple"]) for r in closed]
+    for r in closed:
+            if resp.status != 200:
+        eq += x
+    by_sym = {}
+
+        "Prefer": "return=representation",
+def fmt_weekly_report(rows):
+        f"🥶 <b>Worst Symbol:</b> {worst_sym} ({by_sym[worst_sym]:+.2f}R)",
+    url = f"{SUPABASE_URL}/rest/v1/trades?select=*&order=closed_at.desc"
+    global daily_counts
+    except Exception as e:
+        f"🎯 <b>Best Single Trade:</b> {best_trade:+.2f}R",
+    grade = signal["grade"]
+    if grade in daily_counts:
+                                json=row, headers=_sb_headers(),
+    return "\n".join(lines)
+        daily_counts[grade] += 1
+    }
+    grade_emoji = {"A+": "🏆", "A": "⭐", "B": "✅", "C": "📊"}.get(grade, "📊")
+        logging.error(f"DB fetch error: {e}")
+        "rr": sig["rr_ratio"], "risk_pct": sig["risk_pct"],
+
+        fields = {"status": "tp2", "r_multiple": r_multiple, "closed_at": now_iso}
+        s = r.get("name") or r.get("symbol") or "?"
+    best_sym = max(by_sym, key=by_sym.get)
+        by_sym[s] = by_sym.get(s, 0.0) + float(r["r_multiple"])
+    wr = (wins / total * 100) if total else 0.0
+    ]
+    dir_text = "🟢 𝗕𝗨𝗬" if is_buy else "🔴 𝗘𝗟𝗟"
+    except Exception as e:
+        "tp1": sig["tp1"], "tp2": sig["tp2"],
+        "<i>Transparency builds trust. The edge plays out over the sample. ⚡️</i>",
+    is_buy = signal["direction"] == 1
+        return
+    for x in rs:
+    be = sum(1 for x in rs if x == 0)
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+                               timeout=aiohttp.ClientTimeout(total=15)) as resp:
+            if resp.status not in (200, 201):
+        logging.error(f"DB insert error: {e}")
+            return body if isinstance(body, list) else []
+        logging.error(f"Telegram error: {e}", exc_info=True)
+        "score": sig["score_total"],
     elif event == "tp2":
-        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
-        price_line = f"🎯 <b>{to_small_caps('TP2')}:</b> <code>{sig['tp2']:.5g}</code> ✅"
-        footer = "🏆 " + to_small_caps(f"full target reached · R/R 1 : {sig['rr_ratio']:.2f}")
+    }
+
+        async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+        f"📈 <b>{real_name}</b> <code>({symbol})</code>  |  {dir_text}\n"
+        async with session.post(f"{SUPABASE_URL}/rest/v1/trades",
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if since:
+        logging.error(f"Tick fetch error {symbol}: {e}")
+    total_r = sum(rs)
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+async def send_message(text, session):
+            body = await resp.text()
+        f"{grade_emoji} <b>{to_small_caps('Grade')}:</b> {grade} — {to_small_caps(grade_label)}\n"
+        url += f"&closed_at=gte.{since.isoformat()}"
+        return []
+# ============================================================
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+            if resp.status == 200: logging.info("📤 Telegram message sent.")
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+    ticks = sorted([{"epoch": int(x["epoch"]), "quote": float(x["quote"])} for x in all_t],
+# DATABASE RECORDER (Supabase REST)
+                last, cur_end = oldest, str(oldest - 1)
+    payload = {"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"}
+            else: logging.error(f"❌ Telegram send failed: {resp.status} {body}")
+        f"📍 <b>{to_small_caps('Entry')}:</b> <code>{signal['entry']:.5g}</code>\n"
+                   key=lambda z: z["epoch"])
+                await asyncio.sleep(0.05)
+        f"🛑 <b>{to_small_caps('SL')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
+        f"🎯 <b>{to_small_caps('TP 1')}:</b> <code>{signal['tp1']:.5g}</code>\n"
+        f"🎯 <b>{to_small_caps('TP 2')}:</b> <code>{signal['tp2']:.5g}</code> <i>(Runner)</i>\n\n"
+        f"⚖️ <b>{to_small_caps('R/R')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"<i>zoe</i>"
+    )
+    await send_message(msg, session)
+    await db_insert_trade(session, symbol, signal)
+
+async def send_daily_journal(session):
+    global daily_counts
+    today_date = datetime.now(timezone(timedelta(hours=3))).strftime('%Y-%m-%d')
+    total = sum(daily_counts.values())
+    msg = (
+        f"📊 <b>{to_small_caps('Daily Market Journal')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"📅 <b>{to_small_caps('Date')}:</b> {today_date}\n"
+        f"🎯 <b>{to_small_caps('Total Setups')}:</b> {total}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"🏆 <b>{to_small_caps('A+ Signals')}:</b> {daily_counts.get('A+',0)}\n"
+        f"⭐ <b>{to_small_caps('A Signals')}:</b> {daily_counts.get('A',0)}\n"
+        f"✅ <b>{to_small_caps('B Signals')}:</b> {daily_counts.get('B',0)}\n"
+        f"📊 <b>{to_small_caps('C Signals')}:</b> {daily_counts.get('C',0)}\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+    )
+    await send_message(msg, session)
+
+async def send_outcome_message(symbol, sig, event, session):
     elif event == "sl_after_tp1":
         title = "⚖️ " + to_small_caps("STOPPED AFTER TP1")
-        price_line = f"🛑 <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+            await db_update_outcome(session, symbol, sig, "expired", r)
+            if ev == "sl":
+                finished = True
+        try:
+                    votes = []
         footer = "🛡️ " + to_small_caps("tp1 banked · remainder closed at BE")
-    elif event == "expired":
         title = "⌛ " + to_small_caps("TRADE EXPIRED · CLOSED AT MARKET")
-        price_line = f"⏱️ <b>{to_small_caps('24h limit reached')}</b>"
-        footer = "📌 " + to_small_caps("closed at last price · recorded honestly")
-    else:
-        title = "🛑 " + to_small_caps("STOP LOSS HIT")
-        price_line = f"❌ <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
-        footer = "💼 " + to_small_caps(f"trade closed · risk {sig['risk_pct']:.2f}%")
+    if not active_signals:
+                m = streak_tracker.record_trade(r)
+        f"<i>zoe</i>"
+        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
+# OUTCOME CHECKER (TICK-LEVEL, no guessing)
+async def send_daily_journal(session):
+        f"📊 <b>{to_small_caps('Daily Market Journal')}</b>\n"
+        footer = "🏆 " + to_small_caps(f"full target reached · R/R 1 : {sig['rr_ratio']:.2f}")
+            await send_outcome_message(symbol, sig, "expired", session)
+                if p >= cur_stop: ev = "sl"
+                await send_outcome_message(symbol, sig, tag, session)
+        f"🎯 <b>{to_small_caps('TP 2')}:</b> <code>{signal['tp2']:.5g}</code> <i>(Runner)</i>\n\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+    await send_message(msg, session)
+
     msg = (
         f"{title}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
-        f"{direction_text} · <b>{to_small_caps('ENTRY')}:</b> <code>{entry:.5g}</code>\n"
-        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
-    )
-    await send_message(msg, session)
+        for z in ticks:
+            elif ev == "tp2":
 
-# ============================================================
-# OUTCOME CHECKER (TICK-LEVEL, no guessing)
-# ============================================================
-async def check_signal_outcomes(session):
-                    await send_daily_journal(session)
+        price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
+    elif event == "tp2":
+    elif event == "expired":
+
+                break
+        title = "🎯 " + to_small_caps("TAKE PROFIT 1 HIT")
+
+            move = (lastp - entry) / risk * d if risk > 0 else 0.0
+                tag = "sl_after_tp1" if trade["tp1_done"] else "sl"
+    )
+    await db_insert_trade(session, symbol, signal)
     total = sum(daily_counts.values())
-                        if h1.empty or m15.empty or m5.empty:
-        if not ticks:
-    while True:
-        d = sig["direction"]
-            if d == 1:
-                    await send_message(fmt_weekly_report(rows), session)
-                else: ev = None
-                trade["tp1_done"] = True
-
-    now_utc = datetime.now(timezone.utc)
-
-        if finished:
-                async with aiohttp.ClientSession() as session:
-    )
-                logging.info("🕛 Midnight UTC reached. Sending Daily Journal...")
-        f"⚖️ <b>{to_small_caps('R/R')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
-        f"{price_line}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n{footer}\n"
-                await db_update_outcome(session, symbol, sig, "tp1", 0.0)
-        risk = abs(entry - stop0)
-    if not active_signals:
-        symbol, entry_epoch = key
-
-                    and last_weekly_report != current_date):
-                            continue
-            current_date = now_utc.date()
-async def run_trading_loop():
-                await check_signal_outcomes(session)
-                last_summary_date = current_date
-        try:
-                cur_stop = entry
+        f"🎯 <b>{to_small_caps('Total Setups')}:</b> {total}\n"
     await send_message(msg, session)
+            del active_signals[key]
+        f"🛑 <b>{to_small_caps('SL')}:</b> <code>{signal['stop']:.5g}</code> <i>(Risk: {signal['risk_pct']:.2f}%)</i>\n\n"
+    today_date = datetime.now(timezone(timedelta(hours=3))).strftime('%Y-%m-%d')
+    if event == "tp1":
+        sig = trade["signal"]
+            r = 0.5 + 0.5 * move if trade["tp1_done"] else move
+                async with aiohttp.ClientSession() as session:
+        f"🎯 <b>{to_small_caps('TP 1')}:</b> <code>{signal['tp1']:.5g}</code>\n"
+        title = "🛑 " + to_small_caps("STOP LOSS HIT")
+            p = z["quote"]
+                if m: await send_message(m, session)
+    global daily_counts
+        f"📅 <b>{to_small_caps('Date')}:</b> {today_date}\n"
+    )
+        trade = active_signals[key]
+                trade["tp2_done"] = True
+                m = streak_tracker.record_trade(r)
+        trade["tick_cursor"] = ticks[-1]["epoch"] + 1
+                last_summary_date = current_date
+                    and last_weekly_report != current_date):
+                    await send_message(fmt_weekly_report(rows), session)
+        f"⚖️ <b>{to_small_caps('R/R')}:</b> 1 : {signal['rr_ratio']:.2f}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+            else:
+# ============================================================
+    global active_signals
+        d = sig["direction"]
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        footer = "💡 " + to_small_caps("50% closed · move SL to breakeven")
+        f"📊 <b>{to_small_caps('C Signals')}:</b> {daily_counts.get('C',0)}\n\n"
+        price_line = f"🎯 <b>{to_small_caps('TP2')}:</b> <code>{sig['tp2']:.5g}</code> ✅"
+        symbol, entry_epoch = key
+            ticks = await fetch_ticks(symbol, trade.get("tick_cursor", entry_epoch))
+                elif p >= tp1 and not trade["tp1_done"]: ev = "tp1"
+            lastp = ticks[-1]["quote"] if ticks else entry
+            if d == 1:
+                cur_stop = entry
+    entry = sig["entry"]
+        entry, stop0, tp1, tp2 = sig["entry"], sig["stop"], sig["tp1"], sig["tp2"]
+                else: ev = None
+                r = 0.5 if tag == "sl_after_tp1" else -1.0
+                await send_outcome_message(symbol, sig, "tp2", session)
+    logging.info("🚀 Trading loop started. Checking every 15 minutes (3x Scan Mode).")
+                        if h1.empty or m15.empty or m5.empty:
+                if p <= cur_stop: ev = "sl"
+        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
+    for key in list(active_signals.keys()):
+                async with aiohttp.ClientSession() as session:
+                        h1 = await fetch(symbol, H1_GRAN, 500)
+        price_line = f"🛑 <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+        if (now_utc - trade["created_at"]).total_seconds() > 24 * 3600:
+                await db_update_outcome(session, symbol, sig, tag, r)
+            async with aiohttp.ClientSession() as session:
+            continue
+                elif p >= tp2: ev = "tp2"
+                await db_update_outcome(session, symbol, sig, "tp2", r)
+    msg = (
+                r = 0.5 + 0.5 * sig["rr_ratio"]
+                finished = True
+        f"✅ <b>{to_small_caps('B Signals')}:</b> {daily_counts.get('B',0)}\n"
+    await send_message(msg, session)
+            elif ev == "tp1":
+        risk = abs(entry - stop0)
+        f"{direction_text} · <b>{to_small_caps('ENTRY')}:</b> <code>{entry:.5g}</code>\n"
+    else:
 
+    direction_text = "🟢 ʟᴏɴɢ / ʙᴜʏ" if sig["direction"] == 1 else "🔴 ꜱʜᴏʀᴛ / ꜱᴇʟʟ"
+async def check_signal_outcomes(session):
+    now_utc = datetime.now(timezone.utc)
+                for symbol in SYMBOLS:
+        f"⭐ <b>{to_small_caps('A Signals')}:</b> {daily_counts.get('A',0)}\n"
+        ticks = await fetch_ticks(symbol, trade.get("tick_cursor", entry_epoch))
+        if not ticks:
+            continue
+            if now_utc.hour == 0 and now_utc.minute < 15 and current_date != last_summary_date:
+        cur_stop = trade.get("cur_stop", stop0)
+                            logging.warning(f"⚠️ {symbol} Scan {scan_num}: Missing data.")
+        finished = False
+
+            del active_signals[key]
+                else: ev = None
+async def run_trading_loop():
+                        m5 = await fetch(symbol, M5_GRAN, 500)
+        footer = "📌 " + to_small_caps("closed at last price · recorded honestly")
+        footer = "💼 " + to_small_caps(f"trade closed · risk {sig['risk_pct']:.2f}%")
+            logging.info(f"⌛ {symbol} expired, closed at market R={r:.2f}")
+
+                elif p <= tp1 and not trade["tp1_done"]: ev = "tp1"
+        f"🏆 <b>{to_small_caps('A+ Signals')}:</b> {daily_counts.get('A+',0)}\n"
+    real_name = SYMBOL_NAMES.get(symbol, symbol)
+            now_utc = datetime.now(timezone.utc)
+                    for scan_num in range(1, 4):
+        price_line = f"⏱️ <b>{to_small_caps('24h limit reached')}</b>"
+        return
+    )
+# ============================================================
+                elif p <= tp2: ev = "tp2"
+        f"📈 <b>{real_name}</b> <code>({symbol})</code>\n"
+# ============================================================
+                    rows = await db_fetch_closed_trades(session, since=now_utc - timedelta(days=7))
+        price_line = f"❌ <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
+                if m: await send_message(m, session)
+        trade["cur_stop"] = cur_stop
+            if (now_utc.weekday() == 6 and now_utc.hour == 18 and now_utc.minute < 15
+                logging.info("📅 Sunday 18:00 UTC reached. Sending Weekly Report...")
+                last_weekly_report = current_date
+# BACKGROUND TRADING TASK (3x CONSENSUS)
+                await send_outcome_message(symbol, sig, "tp1", session)
+    while True:
+                    await send_daily_journal(session)
+                        m15 = await fetch(symbol, M15_GRAN, 500)
+                await check_signal_outcomes(session)
+                break
+                trade["tp1_done"] = True
+                logging.info("🕛 Midnight UTC reached. Sending Daily Journal...")
+                            continue
+
+    global last_summary_date, last_weekly_report, active_signals, last_signal_epoch
+            current_date = now_utc.date()
+        if finished:
+# ============================================================
+                await db_update_outcome(session, symbol, sig, "tp1", 0.0)
                         sig = evaluate_symbol(symbol, h1, m15, m5)
                         if sig:
                             votes.append((sig, m15))
