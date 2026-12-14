@@ -694,8 +694,11 @@ async def run_trading_loop():
                 await check_signal_outcomes(session)
                 for symbol in SYMBOLS:
                     h1 = await fetch(symbol, H1_GRAN, 500)
+                    await asyncio.sleep(1.0)  # ⬅️ ADD THIS
                     m15 = await fetch(symbol, M15_GRAN, 500)
+                    await asyncio.sleep(1.0)  # ⬅️ ADD THIS
                     m5 = await fetch(symbol, M5_GRAN, 500)
+                    await asyncio.sleep(1.0)  # ⬅️ ADD THIS
                     if h1.empty or m15.empty or m5.empty:
                         logging.warning(f"⚠️ {symbol}: Missing data.")
                         continue
@@ -716,7 +719,7 @@ async def run_trading_loop():
                         "created_at": now_utc,
                     }
                     logging.info(f"🆕 Active trade opened for {symbol} (candle {sig['epoch']}).")
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(2.0)  # ⬅️ ADD THIS
         except Exception as e:
             logging.error(f"Trading loop error: {e}", exc_info=True)
         logging.info("💤 Sleeping for 15 minutes...")
