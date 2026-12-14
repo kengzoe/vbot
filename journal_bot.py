@@ -12,7 +12,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 
 TG = f"https://api.telegram.org/bot{JOURNAL_BOT_TOKEN}"
-CLOSED = ("tp2", "sl", "sl_after_tp1")
+CLOSED = ("tp2", "sl", "sl_after_tp1", "expired")
 
 # 2. Configure Logging
 logging.basicConfig(
