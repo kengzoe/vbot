@@ -525,7 +525,7 @@ async def send_signal(symbol, signal, session):
         daily_counts[grade] += 1
     real_name = SYMBOL_NAMES.get(symbol, symbol)
     is_buy = signal["direction"] == 1
-    dir_text = "🟢 𝗕𝗨𝗬" if is_buy else "🔴 𝗘𝗟𝗟"
+    dir_text = "🟢 𝗕𝗨𝗬" if is_buy else "🔴 S𝗘𝗟𝗟"
     grade_emoji = {"A+": "🏆", "A": "⭐", "B": "✅", "C": "📊"}.get(grade, "📊")
     grade_label = GRADE_LABELS.get(grade, "")
     msg = (
