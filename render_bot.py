@@ -433,17 +433,17 @@ async def send_outcome_message(symbol, sig, event, session):
     direction_text = "🟢 ʟᴏɴɢ / ʙᴜʏ" if sig["direction"] == 1 else "🔴 ꜱʜᴏʀᴛ / ꜱᴇʟʟ"
     entry = sig["entry"]
     if event == "tp1":
-        title = "🎯 " + to_small_caps("UPDATE · TP1 HIT (not a new signal)")
+        title = "🏆 " + to_small_caps("TP1 HIT 💰")
         price_line = f"✅ <b>{to_small_caps('TP1')}:</b> <code>{sig['tp1']:.5g}</code>"
-        footer = "💡 " + to_small_caps("bank +0.5R · close 50% · move SL to entry · runner to TP2")
+        footer = "💡 " + to_small_caps("close 50% · move SL to entry")
     elif event == "tp2":
-        title = "🏆 " + to_small_caps("TAKE PROFIT 2 HIT · TRADE CLOSED")
+        title = "🏆 " + to_small_caps("TP2 HIT 🔥🔥· TRADE CLOSED")
         price_line = f"🎯 <b>{to_small_caps('TP2')}:</b> <code>{sig['tp2']:.5g}</code> ✅"
         footer = "🏆 " + to_small_caps(f"full target reached · R/R 1 : {sig['rr_ratio']:.2f}")
     elif event == "sl_after_tp1":
         title = "⚖️ " + to_small_caps("STOPPED AFTER TP1")
         price_line = f"🛑 <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
-        footer = "🛡️ " + to_small_caps("tp1 banked · remainder closed at BE")
+        footer = "🛡️ " + to_small_caps("tp1 banked · closed at BE")
     else:
         title = "🛑 " + to_small_caps("STOP LOSS HIT")
         price_line = f"❌ <b>{to_small_caps('SL')}:</b> <code>{sig['stop']:.5g}</code>"
