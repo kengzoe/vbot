@@ -14,7 +14,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "YOUR_CHAT_ID_HERE")
 
 ENDPOINT = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089"
 H1_GRAN, M15_GRAN, M5_GRAN = 3600, 900, 300
-SYMBOLS = ["R_100", "1HZ75V", "stpRNG5", "R_75", "stpRNG4", "stpRNG", "1HZ25V", "R_10", "R_30", "stpRNG3", "stpRNG2", "1HZ30V"]
+SYMBOLS = ["R_100", "R_50", "1HZ10V", "R_25", "1HZ75V", "stpRNG5", "R_75", "stpRNG4", "stpRNG", "1HZ25V", "R_10", "R_30", "stpRNG3", "stpRNG2", "1HZ30V"]
 
 SYMBOL_NAMES = {
     "R_50": "Volatility 50 Index", "R_100": "Volatility 100 Index",
